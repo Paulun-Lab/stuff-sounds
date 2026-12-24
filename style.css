@@ -65,7 +65,7 @@ body {
 .wrap {
   max-width: 620px;
   margin: 0 auto;
-  padding-block: 28px 48px;
+  padding-block: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -136,61 +136,86 @@ button:focus-visible,
   outline-offset: 3px;
 }
 
-/* ---------- Welcome screen ---------- */
+/* ---------- Page 1: about the study and instructions ---------- */
 
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 6vh;
+  gap: 24px;
+  padding-top: clamp(4px, 3vh, 32px);
 }
 
-.preview-strip {
-  display: grid;
-  grid-template-columns: repeat(4,1fr);
-  gap: 10px;
-  max-width: 360px;
+.about,
+.instructions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Smaller text */
+.about {
+  font-size: 15px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 22px;
+}
+
+.about h2 {
+  font-size: 18px;
   color: var(--ink);
 }
 
-.preview-strip svg {
-  width: 100%;
-  height: auto;
-  opacity: .9;
+/* Bigger text */
+.instructions {
+  font-size: clamp(19px, 2.6vw, 22px);
+  line-height: 1.4;
+  gap: 12px;
 }
 
-/* ---------- Matching screen: the row of words ---------- */
+/* ---------- Page 2: size ----------
+   --art is the size of each shape. It grows and shrinks with the window so
+   the whole page fits without scrolling. The three numbers are the smallest
+   size, the space kept for everything else, and the largest size. */
+
+.task {
+  --art: clamp(80px, calc((100vh - 324px) / 2), 230px);
+  --art: clamp(80px, calc((100dvh - 324px) / 2), 230px);
+  width: 100%;
+  max-width: max(380px, calc(var(--art) * 2 + 130px));
+  margin-inline: auto;
+}
+
+/* ---------- Page 2: the row of words ---------- */
 
 .tray {
   position: sticky;
   top: env(safe-area-inset-top,0px);
   z-index: 5;
   background: var(--bg);
-  padding-block: 10px;
+  padding-block: 6px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-height: 52px;
+  gap: clamp(6px, 2vw, 10px);
+  min-height: 46px;
 }
 
 .chip {
   font-family: var(--display);
   font-weight: 500;
-  font-size: 22px;
+  font-size: clamp(16px, 5vw, 20px);
   letter-spacing: .01em;
   border: 1.5px solid var(--line);
   background: var(--surface);
   color: var(--ink);
   border-radius: 12px;
-  padding: 8px 18px;
+  padding: 6px clamp(9px, 3.4vw, 18px);
   cursor: pointer;
-  min-height: 48px;
+  min-height: 44px;
   transition: transform .12s,background .12s;
 }
 
@@ -207,23 +232,23 @@ button:focus-visible,
   align-self: center;
 }
 
-/* ---------- Matching screen: the shape cards ---------- */
+/* ---------- Page 2: the shape cards ---------- */
 
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 10px;
 }
 
 .card {
   background: var(--surface);
   border: 1.5px solid var(--line);
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   cursor: pointer;
   font: inherit;
   color: var(--ink);
@@ -236,9 +261,8 @@ button:focus-visible,
 }
 
 .card .art {
-  width: 100%;
+  width: min(100%, var(--art));
   aspect-ratio: 1;
-  max-width: 100%;
   display: grid;
   place-items: center;
   color: var(--ink);
@@ -270,15 +294,15 @@ button:focus-visible,
 }
 
 .slot {
-  min-height: 44px;
+  min-height: 40px;
   width: 100%;
   border-top: 1px dashed var(--line);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 8px;
+  padding-top: 5px;
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 20px;
 }
 
 .slot .placeholder {
@@ -293,7 +317,7 @@ button:focus-visible,
   padding: 2px 12px;
 }
 
-/* ---------- Matching screen: progress text and Submit row ---------- */
+/* ---------- Progress text and Next/Submit row ---------- */
 
 .actions {
   display: flex;
@@ -301,6 +325,10 @@ button:focus-visible,
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+}
+
+.task .actions {
+  margin-top: 10px;
 }
 
 .status {
@@ -312,7 +340,55 @@ button:focus-visible,
   color: var(--danger);
 }
 
-/* ---------- Thank-you screen ---------- */
+/* ---------- Page 3: follow-up question ---------- */
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: clamp(4px, 5vh, 48px);
+}
+
+.question h2:focus {
+  outline: none;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.option:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Page 4: thank you ---------- */
 
 .done {
   display: flex;
@@ -405,18 +481,21 @@ body.is-dragging {
   -webkit-user-select: none;
 }
 
-/* ---------- Small phones and reduced motion ---------- */
+/* ---------- Short, wide windows (such as a phone turned sideways) ---------- */
 
-@media (max-width:380px) {
-  .chip {
-    font-size: 19px;
-    padding: 8px 14px;
+@media (min-width: 560px) and (max-height: 500px) {
+  .task {
+    --art: clamp(80px, calc(100vh - 250px), 180px);
+    --art: clamp(80px, calc(100dvh - 250px), 180px);
+    max-width: 100%;
   }
 
-  .slot {
-    font-size: 19px;
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion:reduce) {
   * {

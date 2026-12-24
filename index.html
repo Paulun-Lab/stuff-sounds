@@ -11,30 +11,49 @@
 </head>
 <body>
 <div class="wrap">
-  <!-- Intro -->
+  <!-- Page 1: about the study and instructions -->
   <section class="intro" id="intro">
-    <div class="eyebrow">A two-minute study</div>
-    <h1>Which word fits which shape?</h1>
-    <p>You'll see four shapes and four made-up words. Match each word to the shape you think it belongs to. There are no right or wrong answers, so go with your first instinct.</p>
-    <div class="preview-strip" id="previewStrip" aria-hidden="true"></div>
-    <div><button class="btn" id="startBtn" type="button">Start</button></div>
-    <p class="muted" style="font-size:14px">Your answers are anonymous. No name or email is collected.</p>
+    <div class="about">
+      <h2>About the study</h2>
+      <p>This one-minute survey is part of a University of Wisconsin-Madison research study run by the Paulun Lab.</p>
+      <p>Your answers are completely anonymous, as we collect no personal data. Your responses may be shared publicly. This survey is voluntary and you may stop at any time. You must be 18 years or older to participate. By clicking continue you certify that you are over 18 and consent to this study.</p>
+    </div>
+    <div class="instructions">
+      <h1>Instructions</h1>
+      <p>On the next page you will see 4 shapes and 4 “nonsense” words. Drag the name that you think best suits each of the shapes. There is no right answer, so go with your gut!</p>
+      <p>After you submit your answer, the survey will ask you a follow-up question.</p>
+    </div>
+    <div><button class="btn" id="startBtn" type="button">Continue</button></div>
   </section>
 
-  <!-- Task -->
-  <section id="task" hidden>
+  <!-- Page 2: match the words to the shapes -->
+  <section class="task" id="task" hidden>
     <div class="tray">
       <div class="eyebrow" id="hint">Drag each word onto the shape it fits</div>
       <div class="chips" id="chips" role="group" aria-label="Words"></div>
     </div>
-    <div class="grid" id="grid" style="margin-top:8px"></div>
-    <div class="actions" style="margin-top:20px">
+    <div class="grid" id="grid"></div>
+    <div class="actions">
       <span class="status" id="status">0 of 4 matched</span>
+      <button class="btn" id="nextBtn" type="button" disabled>Next</button>
+    </div>
+  </section>
+
+  <!-- Page 3: follow-up question. The value="..." is what gets saved in the spreadsheet. -->
+  <section class="question" id="question" hidden>
+    <h2 id="questionTitle" tabindex="-1">How familiar are you with the “Kiki and Bouba” effect?</h2>
+    <div class="options" id="options" role="radiogroup" aria-labelledby="questionTitle">
+      <label class="option"><input type="radio" name="familiarity" value="familiar"><span>I am familiar with the Kiki and Bouba effect</span></label>
+      <label class="option"><input type="radio" name="familiarity" value="heard_of"><span>I’ve heard of “Kiki and Bouba” but I’m not familiar with the effect</span></label>
+      <label class="option"><input type="radio" name="familiarity" value="not_familiar"><span>I am not familiar with the Kiki and Bouba effect</span></label>
+    </div>
+    <div class="actions">
+      <span class="status" id="saveStatus" role="status"></span>
       <button class="btn" id="submitBtn" type="button" disabled>Submit</button>
     </div>
   </section>
 
-  <!-- Done -->
+  <!-- Page 4: thank you -->
   <section class="done" id="done" hidden>
     <span class="badge" id="doneBadge">Saved</span>
     <h2 id="doneTitle">Thank you!</h2>

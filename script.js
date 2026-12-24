@@ -9,7 +9,7 @@ var STUDY = {
   // >>> PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (ends in /exec) BETWEEN THE QUOTES <<<
   // While this is empty, the page runs in preview mode and saves nothing.
   saveUrl: "https://script.google.com/macros/s/AKfycbxeVm3H49Rf1vmxS-aMVrd7IGGTNOz1UQsEoIWgQZk_L4TkEkQXqi_dsz_TjdbmuDIM/exec",
-  version: "kiki-bouba-v1",
+  version: "line_drawings_v1",
   images: [
     { id: "gloosh", src: "gloosh" },
     { id: "kiki",   src: "kiki"   },
@@ -82,6 +82,7 @@ function newSession(){
     armedImage: null,
     events: [],           // every assign / unassign, in order
     t0: 0,
+    matchTime: 0,         // ms spent on the matching page
     params: {}
   };
 }
@@ -89,9 +90,6 @@ function now(){return Math.round(performance.now()-S.t0);}
 function labelOwner(label){for(var k in S.match) if(S.match[k]===label) return k; return null;}
 
 /* ---------- render ---------- */
-function renderPreview(){
-  $("previewStrip").innerHTML = STUDY.images.map(function(i){return '<div>'+artFor(i)+'</div>';}).join("");
-}
 function render(){
   var free = S.labelOrder.filter(function(l){return !labelOwner(l);});
   $("chips").innerHTML = free.length ? free.map(function(l){
@@ -106,7 +104,7 @@ function render(){
   var n = Object.keys(S.match).length;
   $("status").className="status";
   $("status").textContent = n+" of "+STUDY.images.length+" matched";
-  $("submitBtn").disabled = n!==STUDY.images.length;
+  $("nextBtn").disabled = n!==STUDY.images.length;
 }
 
 /* ---------- actions ---------- */
@@ -192,6 +190,11 @@ $("grid").addEventListener("click",function(e){
 $("grid").addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")){var c=e.target.closest(".card"); if(c){e.preventDefault(); onCard(c,null);} }});
 
 /* ---------- record ---------- */
+// Times are measured in milliseconds and sent in seconds.
+function toSeconds(ms){return Math.round(ms/10)/100;}
+function eventsForSheet(){
+  return S.events.map(function(e){return {time_s:toSeconds(e.t),action:e.action,label:e.label,image:e.image,method:e.method};});
+}
 function buildRow(){
   var finalOrder = Object.keys(S.assignedAt).sort(function(a,b){return S.assignedAt[a]-S.assignedAt[b];});
   var firstAssign = S.events.filter(function(e){return e.action==="assign";});
@@ -200,27 +203,44 @@ function buildRow(){
     submitted_at: new Date().toISOString(),
     participant_id: S.pid,
     study_version: STUDY.version,
-    source: S.params.src || S.params.source || "",
-    image_display_order: S.imageOrder.map(function(i){return i.id;}).join(" | "),
-    label_display_order: S.labelOrder.join(" | ")
+    image_display_order: S.imageOrder.map(function(i){return i.id;}).join(","),
+    label_display_order: S.labelOrder.join(",")
   };
   STUDY.images.forEach(function(i){ row["label_for_"+i.id]=S.match[i.id]; });
-  row.final_assignment_order = finalOrder.map(function(id){return S.match[id]+" → "+id;}).join(" | ");
   STUDY.images.forEach(function(i){ row["rank_"+i.id] = finalOrder.indexOf(i.id)+1; });
-  row.first_click_order = firstAssign.map(function(e){return e.label+" → "+e.image;}).join(" | ");
+  // Every placement in order, written as word=shape, e.g. "kiki=bouba,vrit=gloosh"
+  row.first_click_order = firstAssign.map(function(e){return e.label+"="+e.image;}).join(",");
   row.n_changes = S.events.filter(function(e){return e.action==="unassign";}).length;
   row.n_drag_placements = firstAssign.filter(function(e){return e.method==="drag";}).length;
   row.n_tap_placements = firstAssign.filter(function(e){return e.method==="tap";}).length;
-  row.total_time_ms = now();
+  row.total_time_s = toSeconds(S.matchTime);   // time on the matching page only
   row.device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?"mobile":"desktop";
-  row.screen = screen.width+"x"+screen.height;
-  row.language = navigator.language||"";
   row.completed_before_on_device = prior?"yes":"no";
-  row.events_json = JSON.stringify(S.events);
+  row.events_json = JSON.stringify(eventsForSheet());
+  row.kiki_bouba_familiarity = chosenFamiliarity();   // familiar, heard_of or not_familiar
   return row;
 }
+/* ---------- pages ---------- */
+function showPage(id){
+  ["intro","task","question","done"].forEach(function(p){ $(p).hidden = p!==id; });
+  window.scrollTo(0,0);
+}
+function chosenFamiliarity(){
+  var c=document.querySelector('input[name="familiarity"]:checked');
+  return c ? c.value : "";
+}
+// There is no way back from the question, because it names the effect and could change people's matches.
+$("nextBtn").addEventListener("click",function(){
+  S.matchTime=now();
+  showPage("question"); $("questionTitle").focus();
+});
+$("options").addEventListener("change",function(){ $("submitBtn").disabled=!chosenFamiliarity(); });
+function setSaving(saving){
+  $("submitBtn").disabled=saving;
+  document.querySelectorAll('input[name="familiarity"]').forEach(function(r){ r.disabled=saving; });
+}
 function showDone(row,demo){
-  $("task").hidden=true; $("done").hidden=false;
+  showPage("done");
   if(demo){
     $("doneBadge").textContent="Preview mode";
     $("doneTitle").textContent="This is the row that would be saved";
@@ -232,12 +252,12 @@ function showDone(row,demo){
 $("submitBtn").addEventListener("click",function(){
   var row=buildRow(), btn=this;
   if(!CAN_SAVE){ showDone(row,true); return; }
-  btn.disabled=true; $("status").className="status"; $("status").textContent="Saving…";
+  setSaving(true); $("saveStatus").className="status"; $("saveStatus").textContent="Saving…";
   // Sent as text/plain so the browser makes a simple request that Apps Script accepts from any website.
   fetch(STUDY.saveUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ summary: row, events: S.events })
+    body: JSON.stringify({ summary: row, events: eventsForSheet() })
   }).then(function(res){
     if(!res.ok) throw new Error("HTTP "+res.status);
     return res.json();
@@ -246,18 +266,23 @@ $("submitBtn").addEventListener("click",function(){
     try{localStorage.setItem("ks_done_"+STUDY.version,"1");}catch(_){}
     showDone(row,false);
   }).catch(function(){
-    btn.disabled=false; btn.textContent="Try again";
-    $("status").className="status err"; $("status").textContent="Couldn't save your answers. Check your connection and tap Try again.";
+    setSaving(false); btn.textContent="Try again";
+    $("saveStatus").className="status err"; $("saveStatus").textContent="Couldn't save your answers. Check your connection and tap Try again.";
   });
 });
 
 /* ---------- start ---------- */
 function start(){
-  $("intro").hidden=true; $("done").hidden=true; $("record").hidden=true; $("doneActions").hidden=true;
-  $("task").hidden=false; S.t0=performance.now(); render(); window.scrollTo(0,0);
+  $("record").hidden=true; $("doneActions").hidden=true;
+  document.querySelectorAll('input[name="familiarity"]').forEach(function(r){ r.checked=false; });
+  $("submitBtn").disabled=true;
+  render(); showPage("task"); S.t0=performance.now();
 }
 $("startBtn").addEventListener("click",start);
 $("againBtn").addEventListener("click",function(){ var p=S.params; newSession(); S.params=p; start(); });
 
-newSession(); renderPreview();
+// Load the pictures while people read page 1, so they're ready on page 2.
+STUDY.images.forEach(function(i){ if(i.src){ var p=new Image(); p.crossOrigin="anonymous"; p.src=PICTURES[i.src]||i.src; } });
+
+newSession();
 try{ new URLSearchParams(location.search).forEach(function(v,k){ S.params[k]=v.slice(0,60); }); }catch(_){}

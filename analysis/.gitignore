@@ -1,0 +1,6 @@
+# Keep participant data and results off the public GitHub repo
+*.csv
+results/
+Rplots.pdf
+.Rhistory
+.RData
